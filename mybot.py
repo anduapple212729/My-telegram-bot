@@ -19,9 +19,11 @@ class HealthCheckHandler(BaseHTTPRequestHandler):
         self.wfile.write(b"Bot is running!")
 
 def run_health_server():
-    port = int(os.environ.get("PORT", 10000))
+    # ይህንን መስመር በዚህ መልኩ ያስተካክሉት (ነባሪውን 0 ያድርጉት)
+    port = int(os.environ.get("PORT", 0))
     server = HTTPServer(('0.0.0.0', port), HealthCheckHandler)
     server.serve_forever()
+
 
 # 1. የ /start ትዕዛዝ ሲላክ
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
