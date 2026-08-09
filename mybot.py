@@ -41,25 +41,24 @@ async def welcome_new_member(update: Update, context: ContextTypes.DEFAULT_TYPE)
 
 # 3. መልዕክቶችን መቆጣጠር (መጥፎ ቃላትን ማጥፋት)
 async def filter_messages(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    # መልዕክት ከሌለው ዝለለው
     if not update.message or not update.message.text:
         return
         
+    # የተጠቃሚውን ፅሁፍ ወደ ትናንሽ ፊደላት ይቀይረዋል
     text = update.message.text.lower()
     
-    # ፅሁፉ ውስጥ የተከለከለ ቃል ካለ መፈተሽ
-    for word in BANNED_WORDS:
+    # ሊጠፉ የሚገቡ ቃላት (እዚህ ጋር የፈለጉትን ያህል ይጨምሩ)
+    banned_list = ["ስድብ1", "መጥፎቃል2", "ስድብ3"]
+    
+    for word in banned_list:
         if word in text:
             try:
-                # መጥፎውን ቃል ከግሩፑ ላይ ያጠፋል
                 await update.message.delete()
-                # ማስጠንቀቂያ ይልካል
                 warning = await update.message.reply_text(f"⚠️ @{update.effective_user.username} አላስፈላጊ ቃላት መጠቀም የተከለከለ ነው!")
-                # ከ5 ሰከንድ በኋላ ማስጠንቀቂያውን መልሶ ያጠፋል (ግሩፑ እንዳይጨናነቅ)
                 await asyncio.sleep(5)
                 await warning.delete()
             except Exception as e:
-                print(f"Error deleting message: {e}")
+                print(f"Error deleting: {e}")
             break
 
 def main():
