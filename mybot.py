@@ -7,10 +7,12 @@ from telegram.ext import Application, CommandHandler, MessageHandler, filters, C
 
 TOKEN = os.environ.get("BOT_TOKEN")
 
-# ሊጠፉ የሚገቡ መጥፎ ቃላት ዝርዝር (እዚህ ላይ መጨመር ይችላሉ)
-BANNED_WORDS = ["ስድብ1", "መጥፎቃል2", "ስድብ3"]
+# 1. ሊጠፉ የሚገቡ መጥፎ እና ግሩፑን የሚያንቋሽሹ ቃላት ዝርዝር (እዚህ ጋር መጨመር ይችላሉ)
+BANNED_WORDS = [
+    "ስድብ1", "መጥፎቃል2", "ስድብ3", "አራም", "አጭበርባሪ", 
+    "የማይረባ ግሩፕ", "የውሸት ነው", "ጭልፊት", "አጭበርባሪዎች", "ጥላ ቢስ"
+]
 
-# Render ሰርቨሩ ቦቱ በህይወት መኖሩን የሚያረጋግጥበት አነስተኛ ድረ-ገጽ
 class HealthCheckHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
@@ -19,59 +21,68 @@ class HealthCheckHandler(BaseHTTPRequestHandler):
         self.wfile.write(b"Bot is running!")
 
 def run_health_server():
-    # ይህንን መስመር በዚህ መልኩ ያስተካክሉት (ነባሪውን 0 ያድርጉት)
     port = int(os.environ.get("PORT", 0))
     server = HTTPServer(('0.0.0.0', port), HealthCheckHandler)
     server.serve_forever()
 
-
-# 1. የ /start ትዕዛዝ ሲላክ
+# 2. የ /start ትዕዛዝ
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("ሰላም! እኔ ግሩፕዎን የምጠብቅ ቦት ነኝ። በግሩፕዎ ውስጥ Admin አድርገው ይሾሙኝ።")
+    await update.message.reply_text("ሰላም! እኔ ግሩፕዎን የምጠብቅ ቦት ነኝ።")
 
-# 2. አዲስ ሰው ግሩፕ ውስጥ ሲገባ (Welcome Message)
+# 3. አዲስ ባህሪ፦ ስለ ግሩፑ መግቢያ እና ማብራሪያ የሚሰጥ የ /about ትዕዛዝ
+async def about_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    about_text = (
+        "👋 እንኳን ወደ ግሩፓችን በደህና መጡ!\n\n"
+        "📖 **ስለ ግሩፑ ባጭሩ፦**\n"
+        "ይህ ግሩፕ የተከበሩ አባላት በአንድነት የሚወያዩበት፣ ጠቃሚ መረጃዎችን "
+        "የሚለዋወጡበት እና እርስ በእርስ የሚደጋገፉበት ንጹህ ማህበረሰብ ነው።\n\n"
+        "🚫 **የግሩፑ ህጎች፦**\n"
+        "• መከባበር ግዴታ ነው፤\n"
+        "• ሰዎችን ማጥላላት ወይም ማናደድ የተከለከለ ነው፤\n"
+        "• ግሩፑን የሚያንቋሽሹ መልዕክቶች ወዲያውኑ ይጠፋሉ።\n\n"
+        "ስለተቀላቀሉን እናመሰግናለን!"
+    )
+    await update.message.reply_text(about_text, parse_mode="Markdown")
+
+# 4. አዲስ ሰው ሲገባ ሰላምታ መላክ
 async def welcome_new_member(update: Update, context: ContextTypes.DEFAULT_TYPE):
     for member in update.message.new_chat_members:
-        # የቦቱ ስም ከሆነ Welcome አይልም
         if member.is_bot:
             continue
         user_name = member.first_name
         group_name = update.effective_chat.title
         await update.message.reply_text(f"እንኳን ወደ {group_name} በደህና መጡ {user_name}! 🙏")
 
-# 3. መልዕክቶችን መቆጣጠር (መጥፎ ቃላትን ማጥፋት)
+# 5. መልዕክቶችን መቆጣጠር (መጥፎ እና የሚያንቋሽሹ ቃላትን ማጥፋት)
 async def filter_messages(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not update.message or not update.message.text:
         return
         
-    # የተጠቃሚውን ፅሁፍ ወደ ትናንሽ ፊደላት ይቀይረዋል
     text = update.message.text.lower()
     
-    # ሊጠፉ የሚገቡ ቃላት (እዚህ ጋር የፈለጉትን ያህል ይጨምሩ)
-    banned_list = ["ስድብ1", "መጥፎቃል2", "ስድብ3"]
-    
-    for word in banned_list:
+    for word in BANNED_WORDS:
         if word in text:
             try:
                 await update.message.delete()
-                warning = await update.message.reply_text(f"⚠️ @{update.effective_user.username} አላስፈላጊ ቃላት መጠቀም የተከለከለ ነው!")
+                warning = await update.message.reply_text(
+                    f"⚠️ @{update.effective_user.username} በግሩፑ ላይ አላስፈላጊ ወይም ግሩፑን የሚያንቋሽሽ ንግግር መጠቀም የተከለከለ ነው!"
+                )
                 await asyncio.sleep(5)
                 await warning.delete()
             except Exception as e:
-                print(f"Error deleting: {e}")
+                print(f"Error deleting message: {e}")
             break
 
 def main():
     threading.Thread(target=run_health_server, daemon=True).start()
     app = Application.builder().token(TOKEN).build()
 
-    # የ /start ትዕዛዝ
+    # ትዕዛዞች
     app.add_handler(CommandHandler("start", start_command))
+    app.add_handler(CommandHandler("about", about_command)) # አዲሱ ትዕዛዝ
     
-    # አዲስ ሰው ሲገባ የሚያውቀው መቆጣጠሪያ
+    # መቆጣጠሪያዎች
     app.add_handler(MessageHandler(filters.StatusUpdate.NEW_CHAT_MEMBERS, welcome_new_member))
-    
-    # ሁሉንም የፅሁፍ መልዕክቶች የሚከታተለው መቆጣጠሪያ
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, filter_messages))
 
     print("ቦቱ ስራ ጀምሯል!")
